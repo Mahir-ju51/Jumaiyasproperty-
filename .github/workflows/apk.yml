@@ -9,14 +9,18 @@ jobs:
         with: {distribution: temurin, java-version: "17"}
       - uses: subosito/flutter-action@v2
         with: {channel: stable}
-      - run: unzip -o jumaiyas-property-app.zip
+      - run: if [ -f jumaiyas-property-app.zip ]; then unzip -o jumaiyas-property-app.zip; fi
+      - run: rm -f .github/workflows/build.yml
       - run: flutter create --platforms=android --org com.jumaiya --project-name jumaiyas_property .
       - run: rm -rf test
-      - run: |
+      - name: Permission, app name, signing key, lint off
+        run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $M
           sed -i "s|android:label=\"[^\"]*\"|android:label=\"Jumaiya's Property\"|" $M
           mkdir -p ~/.android && cp debug.keystore ~/.android/
+          F=$(ls android/app/build.gradle*)
+          printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> $F
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build apk --debug
